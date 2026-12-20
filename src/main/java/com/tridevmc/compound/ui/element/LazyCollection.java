@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
 
 final class LazyCollection<T, K> extends Element implements ILazyCollection<T, K>, IWindowedElement {
     private final ILazySource<T, K> source;
@@ -212,6 +213,13 @@ final class LazyCollection<T, K> extends Element implements ILazyCollection<T, K
     public ILazyCollection<T, K> selection(@Nonnull ISelection<K> selection) {
         this.selection.model(selection);
         this.invalidateComposition();
+        return this;
+    }
+
+    @Override
+    public ILazyCollection<T, K> selectionOutline(@Nonnull IntSupplier selectedColor,
+            @Nonnull IntSupplier focusedColor) {
+        this.selection.outlineColors(selectedColor, focusedColor);
         return this;
     }
 

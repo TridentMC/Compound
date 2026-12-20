@@ -18,6 +18,8 @@ final class LazySelection<K> {
     private final int cellWidth;
     private final int cellHeight;
     private Optional<ISelection<K>> selection = Optional.empty();
+    private IntSupplier selectedOutlineColor = () -> 0xFFFFFFFF;
+    private IntSupplier focusedOutlineColor = () -> 0xFF808080;
 
     LazySelection(int columns, int pitchX, int pitchY, int cellWidth, int cellHeight) {
         this.columns = columns;
@@ -29,6 +31,11 @@ final class LazySelection<K> {
 
     void model(ISelection<K> model) {
         this.selection = Optional.of(Objects.requireNonNull(model));
+    }
+
+    void outlineColors(IntSupplier selectedColor, IntSupplier focusedColor) {
+        this.selectedOutlineColor = Objects.requireNonNull(selectedColor);
+        this.focusedOutlineColor = Objects.requireNonNull(focusedColor);
     }
 
     boolean isEnabled() {
@@ -55,8 +62,8 @@ final class LazySelection<K> {
                 model.select(key, event.shiftDown(), event.ctrlDown());
                 return true;
             });
-            cell.e(new Outline(() -> model.isSelected(key) ? 0xFFFFFFFF
-                    : owner.isFocused() && model.isFocused(key) ? 0xFF808080 : 0),
+            cell.e(new Outline(() -> model.isSelected(key) ? this.selectedOutlineColor.getAsInt()
+                    : owner.isFocused() && model.isFocused(key) ? this.focusedOutlineColor.getAsInt() : 0),
                     outline -> outline.layout().fillMax());
         });
     }

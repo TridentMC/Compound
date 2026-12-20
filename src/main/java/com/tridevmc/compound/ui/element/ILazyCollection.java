@@ -3,6 +3,7 @@ package com.tridevmc.compound.ui.element;
 import com.tridevmc.compound.ui.scope.ICompositionScope;
 import javax.annotation.Nonnull;
 import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
 
 /**
  * Opt-in vertical fixed-cell windowing inside a ScrollArea. Normal frame preparation mounts
@@ -27,6 +28,36 @@ public interface ILazyCollection<T, K> extends IComposableElement {
      * @return this collection
      */
     @Nonnull ILazyCollection<T, K> selection(@Nonnull ISelection<K> selection);
+
+    /**
+     * Overrides the automatic selection outline colors used by {@link #selection(ISelection)}.
+     * Colors are sampled while drawing each cell, so supplier changes need no invalidation.
+     * Defaults are {@code 0xFFFFFFFF} for selected cells and {@code 0xFF808080} for the focused,
+     * unselected cell while the collection owns keyboard focus. A color of zero hides that outline;
+     * use zero to draw custom selection decoration from cell content instead.
+     *
+     * @param selectedColor the non-null supplier of ARGB outline colors for selected cells
+     * @param focusedColor  the non-null supplier of ARGB outline colors for the focused, unselected
+     *                      cell while the collection owns keyboard focus
+     * @return this collection
+     * @throws NullPointerException if either color supplier is null
+     */
+    @Nonnull ILazyCollection<T, K> selectionOutline(@Nonnull IntSupplier selectedColor,
+            @Nonnull IntSupplier focusedColor);
+
+    /**
+     * Sets constant selection outline colors. Equivalent to
+     * {@code selectionOutline(() -> selectedColor, () -> focusedColor)}.
+     *
+     * @param selectedColor the ARGB outline color for selected cells
+     * @param focusedColor  the ARGB outline color for the focused, unselected cell while the
+     *                      collection owns keyboard focus
+     * @return this collection
+     */
+    @Nonnull
+    default ILazyCollection<T, K> selectionOutline(int selectedColor, int focusedColor) {
+        return this.selectionOutline(() -> selectedColor, () -> focusedColor);
+    }
 
     @Nonnull
     static <T, K> ILazyCollection<T, K> grid(@Nonnull ILazySource<T, K> source,

@@ -26,11 +26,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -245,6 +247,83 @@ class LazyGridSelectionTest {
             assertFocusedCellVisible(tree, grid, model, 64, 60);
         } finally {
             tree.reset();
+        }
+    }
+
+    @Test
+    void selectionOutlineColorsCoverEveryEdge() {
+        var model = ISelection.<Integer>create(EnumSelectionMode.MULTIPLE);
+        var grid = ILazyCollection.grid(source(20), 4, CELL, CELL, PITCH - CELL,
+                LazyGridSelectionTest::cell).selection(model).selectionOutline(0xFFFFD54F, 0xFF00FF00);
+        var tree = new UITree();
+        var area = new ScrollArea().showScrollbar(false);
+        ICompositionScope.root(tree).e(area, scroll -> {
+            scroll.layout().fillMax();
+            scroll.fillSlot(ScrollArea.CONTENT_SLOT, body -> body.e(grid));
+        });
+        int width = 128, height = 60;
+        tree.prepareFrame(width, height, mock(IScreenContext.class));
+        try {
+            tree.dispatchClick(CELL / 2, CELL / 2, new MouseClickEvent(CELL / 2, CELL / 2,
+                    InputConstants.MOUSE_BUTTON_LEFT, false, false, false));
+            tree.dispatchMouseRelease(CELL / 2, CELL / 2,
+                    new MouseReleaseEvent(CELL / 2, CELL / 2, InputConstants.MOUSE_BUTTON_LEFT));
+            tree.dispatchKeyPress(new KeyInputEvent(InputConstants.KEY_DOWN,
+                    InputConstants.KEY_DOWN, false, true, false));
+            tree.prepareFrame(width, height, mock(IScreenContext.class));
+            try (var context = new BufferedImageScreenContext(width, height)) {
+                tree.layoutAndRender(width, height, context);
+                var image = context.getImage();
+                for (var point : new int[][]{{0, 0}, {CELL - 1, 0}, {0, CELL - 1}, {CELL - 1, CELL - 1},
+                        {CELL / 2, 0}, {CELL / 2, CELL - 1}, {0, CELL / 2}, {CELL - 1, CELL / 2}}) {
+                    assertEquals(0xFFFFD54F, image.getRGB(point[0], point[1]));
+                }
+                for (var point : new int[][]{{0, PITCH}, {CELL - 1, PITCH}, {0, PITCH + CELL - 1},
+                        {CELL - 1, PITCH + CELL - 1}, {CELL / 2, PITCH + CELL - 1}, {CELL - 1, PITCH + CELL / 2}}) {
+                    assertEquals(0xFF00FF00, image.getRGB(point[0], point[1]));
+                }
+                assertEquals(BACKGROUND, image.getRGB(1, 1));
+            }
+        } finally {
+            tree.reset();
+        }
+    }
+
+    @Test
+    void selectionOutlineSuppliersSampleWhileDrawing() {
+        var selected = new int[]{0xFFFFD54F};
+        var model = ISelection.<Integer>create(EnumSelectionMode.MULTIPLE);
+        var grid = ILazyCollection.grid(source(20), 4, CELL, CELL, PITCH - CELL,
+                LazyGridSelectionTest::cell).selection(model)
+                .selectionOutline(() -> selected[0], () -> 0xFF808080);
+        assertThrows(NullPointerException.class,
+                () -> grid.selectionOutline((IntSupplier) null, () -> 0));
+        var tree = new UITree();
+        var area = new ScrollArea().showScrollbar(false);
+        ICompositionScope.root(tree).e(area, scroll -> {
+            scroll.layout().fillMax();
+            scroll.fillSlot(ScrollArea.CONTENT_SLOT, body -> body.e(grid));
+        });
+        int width = 128, height = 60;
+        tree.prepareFrame(width, height, mock(IScreenContext.class));
+        try {
+            tree.dispatchClick(CELL / 2, CELL / 2, new MouseClickEvent(CELL / 2, CELL / 2,
+                    InputConstants.MOUSE_BUTTON_LEFT, false, false, false));
+            tree.dispatchMouseRelease(CELL / 2, CELL / 2,
+                    new MouseReleaseEvent(CELL / 2, CELL / 2, InputConstants.MOUSE_BUTTON_LEFT));
+            tree.prepareFrame(width, height, mock(IScreenContext.class));
+            assertEquals(0xFFFFD54F, renderColor(tree, width, height, 0, 0));
+            selected[0] = 0xFFFF0000;
+            assertEquals(0xFFFF0000, renderColor(tree, width, height, 0, 0));
+        } finally {
+            tree.reset();
+        }
+    }
+
+    private static int renderColor(UITree tree, int width, int height, int x, int y) {
+        try (var context = new BufferedImageScreenContext(width, height)) {
+            tree.layoutAndRender(width, height, context);
+            return context.getImage().getRGB(x, y);
         }
     }
 

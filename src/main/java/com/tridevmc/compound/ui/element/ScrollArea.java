@@ -54,6 +54,7 @@ public class ScrollArea extends Element implements IComposableElement {
     private final State<Boolean> scrollbarHovered = State.of(false);
     private Direction direction = Direction.VERTICAL;
     private ScrollbarStyle scrollbarStyle = ScrollbarStyle.LIST;
+    private int scrollbarPadding = SCROLLBAR_PADDING;
     private int scrollSpeed = 20;
     private boolean showScrollbar = true;
 
@@ -127,6 +128,25 @@ public class ScrollArea extends Element implements IComposableElement {
     public ScrollArea scrollbarStyle(ScrollbarStyle style) {
         if (this.scrollbarStyle != Objects.requireNonNull(style)) {
             this.scrollbarStyle = style;
+            this.invalidate();
+        }
+        return this;
+    }
+
+    /**
+     * Sets the empty space reserved between the content viewport and the displayed scrollbar.
+     * Defaults to four pixels; zero places the scrollbar directly against the content edge.
+     *
+     * @param padding the nonnegative gap in pixels
+     * @return this element
+     * @throws IllegalArgumentException if the padding is negative
+     */
+    public ScrollArea scrollbarPadding(int padding) {
+        if (padding < 0) {
+            throw new IllegalArgumentException("Scrollbar padding must be nonnegative");
+        }
+        if (this.scrollbarPadding != padding) {
+            this.scrollbarPadding = padding;
             this.invalidate();
         }
         return this;
@@ -212,12 +232,12 @@ public class ScrollArea extends Element implements IComposableElement {
             if (this.direction == Direction.VERTICAL) {
                 contentStack.layout().unboundedHeight();
                 if (this.showScrollbar) {
-                    contentStack.layout().margin(0, 0, this.scrollbarStyle.thickness(this.direction) + SCROLLBAR_PADDING, 0);
+                    contentStack.layout().margin(0, 0, this.scrollbarStyle.thickness(this.direction) + this.scrollbarPadding, 0);
                 }
             } else {
                 contentStack.layout().unboundedWidth();
                 if (this.showScrollbar) {
-                    contentStack.layout().margin(0, 0, 0, this.scrollbarStyle.thickness(this.direction) + SCROLLBAR_PADDING);
+                    contentStack.layout().margin(0, 0, 0, this.scrollbarStyle.thickness(this.direction) + this.scrollbarPadding);
                 }
             }
             scope.slotInto(CONTENT_SLOT, contentStack);
