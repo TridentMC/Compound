@@ -6,7 +6,7 @@ This branch targets Minecraft **26.3**, NeoForge **26.3.0.103**, and Java **25**
 
 ## Modules
 
-Use `compound-all`, or select `compound-core`, `compound-config`, `compound-network`, and `compound-ui`. Config, network, and UI depend on the matching version of core; their Maven POMs declare that dependency. The legacy inventory artifact is retained for compatibility.
+Use `compound-all`, or select `compound-core`, `compound-drop`, `compound-config`, `compound-network`, and `compound-ui`. Config, network, and UI depend on the matching version of core; their Maven POMs declare that dependency. The legacy inventory artifact is retained for compatibility.
 
 ```groovy
 repositories {
@@ -21,6 +21,23 @@ dependencies {
 Choose a version published for your Minecraft target. A branch version does not imply that its artifacts have been published. Include the required library modules in your mod's distribution; if shading and relocating, keep all Compound modules under the same relocated package.
 
 For local snapshot consumers, run `gradle :publishToMavenLocal -PversionTag=-SNAPSHOT` and enable `mavenLocal()` in the consuming project.
+
+## Mod drops
+
+`compound-drop` provides the optional-compatibility drop loader. Mods call the loader from their own lifecycle; Compound itself registers nothing because it is a library.
+
+```java
+public static final ModDrops DROPS = new ModDrops();
+
+// During mod construction:
+DROPS.load();
+
+// During common setup and client setup:
+DROPS.commonSetup();
+DROPS.clientSetup();
+```
+
+Drops implement `IModDrop` and are annotated with `@RegisterDrop(requiredMod = "fusion", clientOnly = true)`. They are discovered through NeoForge's `ModFileScanData` and loaded only when the required mod is present and the side matches.
 
 Molecule is the demo mod in `Molecule/`. It depends on the root Compound project. Run it with `gradle :Molecule:runClient`. Its JAR is a local development artifact; Jenkins archives and publishes only Compound libraries.
 
