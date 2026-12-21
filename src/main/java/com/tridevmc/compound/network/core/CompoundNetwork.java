@@ -18,7 +18,12 @@ package com.tridevmc.compound.network.core;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import com.tridevmc.compound.network.marshallers.*;
+import com.tridevmc.compound.network.marshallers.DefaultMarshallers;
+import com.tridevmc.compound.network.marshallers.EnumMarshallerPriority;
+import com.tridevmc.compound.network.marshallers.Marshaller;
+import com.tridevmc.compound.network.marshallers.MarshallerMetadata;
+import com.tridevmc.compound.network.marshallers.RegisteredMarshaller;
+import com.tridevmc.compound.network.marshallers.SetMarshaller;
 import com.tridevmc.compound.network.message.Message;
 import com.tridevmc.compound.network.message.MessageConcept;
 import com.tridevmc.compound.network.message.MessageField;
@@ -39,7 +44,12 @@ import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.objectweb.asm.Type;
 
 import java.lang.reflect.Field;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 
@@ -127,7 +137,7 @@ public class CompoundNetwork {
         applicableMarshallers.sort(Comparator.comparingInt(
                 o -> {
                     ModAnnotation.EnumHolder enumHolder = (ModAnnotation.EnumHolder) o.annotationData().getOrDefault("priority", null);
-                    EnumMarshallerPriority priority = enumHolder == null ? EnumMarshallerPriority.NORMAL : EnumMarshallerPriority.valueOf(enumHolder.value());
+                    EnumMarshallerPriority priority = Objects.isNull(enumHolder) ? EnumMarshallerPriority.NORMAL : EnumMarshallerPriority.valueOf(enumHolder.value());
                     return priority.getRank();
                 }));
 
@@ -257,7 +267,7 @@ public class CompoundNetwork {
         }
         Class fieldClass = field.getType();
         String marshallerId = this.marshallerIds.getOrDefault(fieldClass, null);
-        if (marshallerId == null) {
+        if (Objects.isNull(marshallerId)) {
             Optional<Class> matchingClass = this.marshallerIds.keySet().stream()
                     .filter(c -> c.isAssignableFrom(fieldClass)).findFirst();
 
@@ -292,7 +302,7 @@ public class CompoundNetwork {
         return this.messageConcepts.get(msgClass);
     }
 
-    private void registerMessageConcept(PayloadRegistrar registrar, Class<? extends Message> messageClass, MessageConcept messageConcept) {
+    static void registerMessageConcept(PayloadRegistrar registrar, MessageConcept messageConcept) {
         if (messageConcept.getMessageSide().isClient()) {
             registrar.commonToClient(messageConcept.getMessageType(),
                     messageConcept.getPayloadCodec(),
@@ -308,9 +318,7 @@ public class CompoundNetwork {
     private void onRegisterPayloadHandlerEvent(final RegisterPayloadHandlersEvent e) {
         var registrar = e.registrar(this.name);
 
-        this.messageConcepts.forEach((msgClass, msgConcept) -> {
-            this.registerMessageConcept(registrar, msgClass, msgConcept);
-        });
+        this.messageConcepts.values().forEach(concept -> registerMessageConcept(registrar, concept));
     }
 
 }

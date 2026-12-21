@@ -33,6 +33,7 @@ import java.lang.reflect.ParameterizedType;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -140,7 +141,7 @@ public class ConfigField<T> {
 
     @Nullable
     protected Registry<T> getRegistry() {
-        if (this.registry == null && this.registryName != null) {
+        if (Objects.isNull(this.registry) && Objects.nonNull(this.registryName)) {
             this.registry = (Registry<T>) BuiltInRegistries.REGISTRY.get(this.registryName).orElseThrow();
         }
         return this.registry;
@@ -158,8 +159,8 @@ public class ConfigField<T> {
             value = this.toObject(value);
         }
 
-        if (this.serializer != null) {
-            if (this.type == EnumFieldType.LIST) {
+        if (Objects.nonNull(this.serializer)) {
+            if (Objects.equals(this.type, EnumFieldType.LIST)) {
                 var values = (List) value;
                 value = values.stream().map((o) -> this.serializer.toString(this, (T) o)).collect(Collectors.toList());
             } else {
@@ -172,7 +173,7 @@ public class ConfigField<T> {
 
     public void addToSpec(ModConfigSpec.Builder builder) {
         builder = builder.comment(this.getComment()).translation(this.getLangKey());
-        if (this.config.getConfigType() == ModConfig.Type.STARTUP) {
+        if (Objects.equals(this.config.getConfigType(), ModConfig.Type.STARTUP)) {
             builder.gameRestart();
         } else if (this.requiresWorldRestart()) {
             builder.worldRestart();
@@ -196,14 +197,14 @@ public class ConfigField<T> {
         if (this.isValueArray()) {
             // Value arrays are always stored as a list internally, we adjust the value to match the field type later.
             var newValue = (List) this.getConfigSpecValue();
-            if (this.serializer != null && newValue.stream().allMatch((o) -> o instanceof String)) {
+            if (Objects.nonNull(this.serializer) && newValue.stream().allMatch((o) -> o instanceof String)) {
                 newValue = (List) newValue.stream().map((o) -> this.serializer.fromString(this, (String) o)).collect(Collectors.toList());
             }
 
             this.setListValue(newValue);
         } else {
             T newValue = this.getConfigSpecValue();
-            if (this.serializer != null && newValue instanceof String) {
+            if (Objects.nonNull(this.serializer) && newValue instanceof String) {
                 newValue = this.serializer.fromString(this, (String) newValue);
             }
 
@@ -212,7 +213,7 @@ public class ConfigField<T> {
     }
 
     private Object toPrimitive(Object values) {
-        if (values == null) return null;
+        if (Objects.isNull(values)) return null;
         Class<?> clazz = values.getClass().getComponentType();
         if (!clazz.isPrimitive()) {
             if (Boolean.class.equals(clazz)) {
@@ -227,7 +228,7 @@ public class ConfigField<T> {
     }
 
     private Object toObject(Object values) {
-        if (values == null) return null;
+        if (Objects.isNull(values)) return null;
         Class<?> clazz = values.getClass().getComponentType();
         if (clazz.isPrimitive()) {
             if (int.class.equals(clazz)) {

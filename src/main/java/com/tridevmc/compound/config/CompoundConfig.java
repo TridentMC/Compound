@@ -39,7 +39,13 @@ import org.apache.logging.log4j.Logger;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -114,7 +120,7 @@ public class CompoundConfig<T> {
             e.printStackTrace();
         }
 
-        return cCompoundConfig == null ? null : cCompoundConfig.configInstance;
+        return Objects.isNull(cCompoundConfig) ? null : cCompoundConfig.configInstance;
     }
 
     private ModConfig.Type genConfigType() {
@@ -184,14 +190,14 @@ public class CompoundConfig<T> {
     // We need this to run first so config implementations can load their data from the injected changes.
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onConfigReloading(ModConfigEvent.Reloading e) {
-        if (e.getConfig().getSpec() == this.forgeConfig) {
+        if (Objects.equals(e.getConfig().getSpec(), this.forgeConfig)) {
             this.loadFields();
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onConfigLoading(ModConfigEvent.Loading e) {
-        if (e.getConfig().getSpec() == this.forgeConfig) {
+        if (Objects.equals(e.getConfig().getSpec(), this.forgeConfig)) {
             this.loadFields();
         }
     }

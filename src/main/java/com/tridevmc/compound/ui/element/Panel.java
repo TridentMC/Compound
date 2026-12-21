@@ -28,7 +28,9 @@ import com.tridevmc.compound.ui.sprite.IScreenSpriteWriter;
 import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nonnull;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -77,7 +79,7 @@ public class Panel extends Element implements IComposableElement {
     }
 
     private static IScreenSprite getDefaultSprite() {
-        if (DEFAULT_SPRITE == null) {
+        if (Objects.isNull(DEFAULT_SPRITE)) {
             var baseSprite = IScreenSprite.ofAssetLocation(
                     Identifier.withDefaultNamespace("textures/gui/container/inventory.png"),
                     TEXTURE_SIZE, TEXTURE_SIZE
@@ -156,7 +158,7 @@ public class Panel extends Element implements IComposableElement {
      */
     @Override
     public void compose(ICompositionScope scope) {
-        if (this.spriteSupplier.get() != null) {
+        if (Objects.nonNull(this.spriteSupplier.get())) {
             scope.e(new Sprite(this.spriteSupplier));
         } else {
             scope.e(new Rect(0xFFC6C6C6));
@@ -182,7 +184,7 @@ public class Panel extends Element implements IComposableElement {
             return List.of();
         }
 
-        return java.util.Collections.nCopies(measuredChildren.size(), bounds);
+        return Collections.nCopies(measuredChildren.size(), bounds);
     }
 
     /**
