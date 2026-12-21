@@ -293,7 +293,7 @@ public class CompoundNetwork {
     }
 
     private void registerMessageConcept(PayloadRegistrar registrar, Class<? extends Message> messageClass, MessageConcept messageConcept) {
-        if (!messageConcept.getMessageSide().isClient()) {
+        if (messageConcept.getMessageSide().isClient()) {
             registrar.commonToClient(messageConcept.getMessageType(),
                     messageConcept.getPayloadCodec(),
                     messageConcept.getPayloadHandler());

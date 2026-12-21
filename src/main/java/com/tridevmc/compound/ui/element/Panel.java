@@ -156,17 +156,12 @@ public class Panel extends Element implements IComposableElement {
      */
     @Override
     public void compose(ICompositionScope scope) {
-        scope.e(new Stack(), stack -> {
-            IScreenSprite sprite = this.spriteSupplier.get();
-            if (sprite != null) {
-                // Background fills Panel but doesn't affect sizing (due to fillMax)
-                stack.e(new Sprite(this.spriteSupplier), s -> s.layout().fillMax());
-            } else {
-                stack.e(new Rect(0xFFC6C6C6), r -> r.layout().fillMax());
-            }
-
-            scope.slotInto(CONTENT_SLOT, stack);
-        });
+        if (this.spriteSupplier.get() != null) {
+            scope.e(new Sprite(this.spriteSupplier));
+        } else {
+            scope.e(new Rect(0xFFC6C6C6));
+        }
+        scope.e(new Stack(), stack -> scope.slotInto(CONTENT_SLOT, stack));
     }
 
     /**
@@ -174,12 +169,8 @@ public class Panel extends Element implements IComposableElement {
      */
     @Override
     public Size measure(Constraints constraints, LayoutProperties props, List<Size> measuredChildren) {
-        // Panel has no fixed intrinsic size - flexible by default
-        // Return size of composed Stack child, or fill available space
-        if (!measuredChildren.isEmpty()) {
-            return measuredChildren.get(0);
-        }
-        return new Size(0, 0);
+        // Only the content stack contributes to the panel's intrinsic size.
+        return measuredChildren.isEmpty() ? new Size(0, 0) : measuredChildren.getLast();
     }
 
     /**
@@ -191,8 +182,7 @@ public class Panel extends Element implements IComposableElement {
             return List.of();
         }
 
-        // Place Stack child at full bounds
-        return List.of(bounds);
+        return java.util.Collections.nCopies(measuredChildren.size(), bounds);
     }
 
     /**

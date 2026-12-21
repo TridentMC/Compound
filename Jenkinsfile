@@ -48,7 +48,7 @@ pipeline {
                     sh '''
                         trap 'rm -f private.gradle' EXIT
                         cp "$PRIVATEGRADLE" private.gradle
-                        ./gradlew :publish --max-workers=1 --no-parallel --no-daemon
+                        ./gradlew :publish -PversionTag=-SNAPSHOT --max-workers=1 --no-parallel --no-daemon
                     '''
                 }
             }

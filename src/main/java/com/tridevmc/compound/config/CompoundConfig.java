@@ -25,9 +25,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.config.ModConfigs;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.javafmlmod.FMLModContainer;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -51,7 +51,6 @@ public class CompoundConfig<T> {
 
     static final Map<Object, CompoundConfig> KNOWN_CONFIGS = Maps.newHashMap();
     private static final Logger LOG = LogManager.getLogger("CompoundConfig");
-    private final ModConfig modConfig;
     private final String modId;
     private final ModConfig.Type configType;
     private final ModConfigSpec forgeConfig;
@@ -78,12 +77,9 @@ public class CompoundConfig<T> {
             container.getEventBus().register(this);
         }
         container.registerConfig(this.configType, this.forgeConfig, configFile);
-        var modConfigs = ModConfigs.getModConfigs(this.modId);
-        this.modConfig = modConfigs.stream().filter(
-                mC -> mC.getSpec().equals(this.forgeConfig)
-        ).findFirst().orElse(null);
-        // TODO: Add config guis...
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        if (FMLEnvironment.getDist().isClient()) {
+            container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        }
         KNOWN_CONFIGS.put(this.configInstance, this);
     }
 
@@ -188,14 +184,14 @@ public class CompoundConfig<T> {
     // We need this to run first so config implementations can load their data from the injected changes.
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onConfigReloading(ModConfigEvent.Reloading e) {
-        if (Objects.equals(e.getConfig(), this.modConfig)) {
+        if (e.getConfig().getSpec() == this.forgeConfig) {
             this.loadFields();
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onConfigLoading(ModConfigEvent.Loading e) {
-        if (Objects.equals(e.getConfig(), this.modConfig)) {
+        if (e.getConfig().getSpec() == this.forgeConfig) {
             this.loadFields();
         }
     }

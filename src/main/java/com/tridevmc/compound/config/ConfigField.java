@@ -22,6 +22,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import org.apache.commons.lang3.tuple.Pair;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -171,7 +172,11 @@ public class ConfigField<T> {
 
     public void addToSpec(ModConfigSpec.Builder builder) {
         builder = builder.comment(this.getComment()).translation(this.getLangKey());
-        if (this.requiresWorldRestart()) builder = builder.worldRestart();
+        if (this.config.getConfigType() == ModConfig.Type.STARTUP) {
+            builder.gameRestart();
+        } else if (this.requiresWorldRestart()) {
+            builder.worldRestart();
+        }
         switch (this.type) {
             case INTEGER ->
                     this.specValue = (ModConfigSpec.ConfigValue<T>) builder.defineInRange(this.getName(), (int) this.getDefaultValue(), (int) this.minValue, (int) this.maxValue);
