@@ -22,12 +22,6 @@ Implement `IModDrop` and annotate the class with `@RegisterDrop(requiredMod = "f
 
 Create one `ModDrops` instance per mod. Call `load()` during construction, `commonSetup()` during common setup and `clientSetup()` during client setup.
 
-## Mod drops
-
-Implement `IModDrop` and annotate the class with `@RegisterDrop(requiredMod = "fusion", clientOnly = true)` to load it only on clients with Fusion installed.
-
-Create one `ModDrops` instance per mod. Call `load()` during construction, `commonSetup()` during common setup and `clientSetup()` during client setup.
-
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
