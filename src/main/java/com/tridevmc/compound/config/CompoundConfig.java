@@ -133,40 +133,38 @@ public class CompoundConfig<T> {
     }
 
     private CompoundConfig loadConfig(ModConfigSpec.Builder builder) {
-        if (this.objectSerializers.isEmpty()) {
-            List<ModFileScanData> modScanData = ModList.get().getAllScanData();
-            ArrayList<ModFileScanData.AnnotationData> annotationData = Lists.newArrayList();
-            String annotationName = RegisteredConfigObjectSerializer.class.getName();
+        List<ModFileScanData> modScanData = ModList.get().getAllScanData();
+        ArrayList<ModFileScanData.AnnotationData> annotationData = Lists.newArrayList();
+        String annotationName = RegisteredConfigObjectSerializer.class.getName();
 
-            modScanData.forEach((m) -> m.getAnnotations().stream().filter(a -> Objects.equals(a.annotationType().getClassName(), annotationName)).forEach(a -> {
-                Map<String, Object> annotationInfo = a.annotationData();
-                String modId = (String) annotationInfo.get("value");
-                if (Objects.equals(modId, this.getModId())) {
-                    annotationData.add(a);
-                }
-            }));
+        modScanData.forEach((m) -> m.getAnnotations().stream().filter(a -> Objects.equals(a.annotationType().getClassName(), annotationName)).forEach(a -> {
+            Map<String, Object> annotationInfo = a.annotationData();
+            String modId = (String) annotationInfo.get("value");
+            if (Objects.equals(modId, this.getModId())) {
+                annotationData.add(a);
+            }
+        }));
 
-            this.objectSerializers.addAll(annotationData.stream().map(data -> {
-                try {
-                    return (IConfigObjectSerializer) Class.forName(data.targetType().name()).newInstance();
-                } catch (InstantiationException e) {
-                    throw new RuntimeException(String.format(
-                            "Failed to instantiate %s, is there an empty constructor?",
-                            data.memberName()),
-                            e);
-                } catch (IllegalAccessException e) {
-                    throw new RuntimeException(String.format(
-                            "Failed to instantiate %s, is there a public empty constructor?",
-                            data.memberName()),
-                            e);
-                } catch (ClassNotFoundException e) {
-                    throw new RuntimeException(String.format(
-                            "Unable to find class: \"%s\" for registered marshaller.",
-                            data.memberName()),
-                            e);
-                }
-            }).filter(Objects::nonNull).collect(Collectors.toSet()));
-        }
+        this.objectSerializers.addAll(annotationData.stream().map(data -> {
+            try {
+                return (IConfigObjectSerializer) Class.forName(data.memberName()).newInstance();
+            } catch (InstantiationException e) {
+                throw new RuntimeException(String.format(
+                        "Failed to instantiate %s, is there an empty constructor?",
+                        data.memberName()),
+                        e);
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException(String.format(
+                        "Failed to instantiate %s, is there a public empty constructor?",
+                        data.memberName()),
+                        e);
+            } catch (ClassNotFoundException e) {
+                throw new RuntimeException(String.format(
+                        "Unable to find class: \"%s\" for registered config serializer.",
+                        data.memberName()),
+                        e);
+            }
+        }).filter(Objects::nonNull).collect(Collectors.toSet()));
 
         if (this.fields.isEmpty()) {
             // Load any fields if we haven't already.
