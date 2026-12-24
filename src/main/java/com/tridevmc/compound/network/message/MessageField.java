@@ -19,8 +19,8 @@ package com.tridevmc.compound.network.message;
 import com.tridevmc.compound.core.reflect.WrappedField;
 import com.tridevmc.compound.network.marshallers.Marshaller;
 import io.netty.buffer.ByteBuf;
+import org.jspecify.annotations.Nullable;
 
-import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 
 /**
@@ -40,7 +40,7 @@ public class MessageField<T> {
         this.marshaller = marshaller;
         this.field = WrappedField.create(field);
 
-        this.isNullable = field.isAnnotationPresent(Nullable.class);
+        this.isNullable = field.getAnnotatedType().isAnnotationPresent(Nullable.class);
     }
 
     public void writeField(Message msg, ByteBuf target) {
