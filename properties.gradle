@@ -1,7 +1,7 @@
 ext {
     // Mod Stuff
     modGroup = "com.tridevmc"
-    modVersion = "2.1.1"
+    modVersion = "2.1.2"
     modBaseName = "compound"
 
     // Forge Stuff
