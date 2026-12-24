@@ -124,7 +124,7 @@ public class ConfigField<T> {
         } else {
             return switch (this.type) {
                 case INTEGER -> Pair.of(Integer.MIN_VALUE, Integer.MAX_VALUE);
-                case DOUBLE -> Pair.of(Double.MIN_VALUE, Double.MAX_VALUE);
+                case DOUBLE -> Pair.of(-Double.MAX_VALUE, Double.MAX_VALUE);
                 default -> Pair.of(Long.MIN_VALUE, Long.MAX_VALUE);
             };
         }
