@@ -5,10 +5,8 @@ import com.tridevmc.compound.network.core.CompoundNetwork;
 import com.tridevmc.molecule.config.MoleculeConfig;
 import com.tridevmc.molecule.init.MoleculeContent;
 import com.tridevmc.molecule.network.ClientTestMessage;
-import com.tridevmc.molecule.network.ServerTestMessage;
 import com.tridevmc.molecule.proxy.ClientProxy;
 import com.tridevmc.molecule.proxy.CommonProxy;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -47,12 +45,8 @@ public final class Molecule {
 
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent e) {
-        var player = e.getEntity();
-        if (player instanceof ServerPlayer) {
-            new ServerTestMessage(true).sendTo((ServerPlayer) player);
-        } else if (player instanceof AbstractClientPlayer) {
-            new ClientTestMessage(true).sendToServer();
-        }
+        if (e.getEntity() instanceof ServerPlayer player)
+            new ClientTestMessage(player.registryAccess()).sendTo(player);
     }
 
     private void onSetup(FMLCommonSetupEvent e) {

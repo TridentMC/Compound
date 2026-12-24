@@ -19,12 +19,12 @@ package com.tridevmc.compound.network.marshallers;
 import com.google.common.base.Function;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps.EntryTransformer;
-import com.tridevmc.compound.network.message.MessageField;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -91,8 +91,48 @@ public class DefaultMarshallers {
                 ByteBuf::writeChar
         ), new Class[]{Character.class, char.class}));
 
+        out.add(new MarshallerMetadata(new String[]{"byte[]"}, new StaticSimpleMarshaller<byte[]>(
+                DefaultMarshallers::readByteArray,
+                DefaultMarshallers::writeByteArray),
+                new Class[]{byte[].class}));
+
+        out.add(new MarshallerMetadata(new String[]{"short[]"}, new PrimitiveArrayMarshaller<>(short[]::new,
+                (buf, array, i) -> array[i] = buf.readShort(),
+                (buf, array, i) -> buf.writeShort(array[i])),
+                new Class[]{short[].class}));
+
+        out.add(new MarshallerMetadata(new String[]{"int[]"}, new PrimitiveArrayMarshaller<>(int[]::new,
+                (buf, array, i) -> array[i] = buf.readInt(),
+                (buf, array, i) -> buf.writeInt(array[i])),
+                new Class[]{int[].class}));
+
+        out.add(new MarshallerMetadata(new String[]{"long[]"}, new PrimitiveArrayMarshaller<>(long[]::new,
+                (buf, array, i) -> array[i] = buf.readLong(),
+                (buf, array, i) -> buf.writeLong(array[i])),
+                new Class[]{long[].class}));
+
+        out.add(new MarshallerMetadata(new String[]{"float[]"}, new PrimitiveArrayMarshaller<>(float[]::new,
+                (buf, array, i) -> array[i] = buf.readFloat(),
+                (buf, array, i) -> buf.writeFloat(array[i])),
+                new Class[]{float[].class}));
+
+        out.add(new MarshallerMetadata(new String[]{"double[]"}, new PrimitiveArrayMarshaller<>(double[]::new,
+                (buf, array, i) -> array[i] = buf.readDouble(),
+                (buf, array, i) -> buf.writeDouble(array[i])),
+                new Class[]{double[].class}));
+
+        out.add(new MarshallerMetadata(new String[]{"boolean[]"}, new PrimitiveArrayMarshaller<>(boolean[]::new,
+                (buf, array, i) -> array[i] = buf.readBoolean(),
+                (buf, array, i) -> buf.writeBoolean(array[i])),
+                new Class[]{boolean[].class}));
+
+        out.add(new MarshallerMetadata(new String[]{"char[]"}, new PrimitiveArrayMarshaller<>(char[]::new,
+                (buf, array, i) -> array[i] = buf.readChar(),
+                (buf, array, i) -> buf.writeChar(array[i])),
+                new Class[]{char[].class}));
+
         out.add(new MarshallerMetadata(new String[]{"Enum", "enum"},
-                new EnumMarshaller(),
+                new EnumMarshaller<>(Enum.class),
                 new Class[]{Enum.class}));
 
         out.add(new MarshallerMetadata(new String[]{"String"}, new StaticSimpleMarshaller<String>(
@@ -137,6 +177,14 @@ public class DefaultMarshallers {
         return new FriendlyByteBuf(buf).readVarLong();
     }
 
+    private static void writeByteArray(ByteBuf buf, byte[] bytes) {
+        new FriendlyByteBuf(buf).writeByteArray(bytes);
+    }
+
+    private static byte[] readByteArray(ByteBuf buf) {
+        return new FriendlyByteBuf(buf).readByteArray();
+    }
+
     private static void writeString(ByteBuf buf, String str) {
         new FriendlyByteBuf(buf).writeUtf(str);
     }
@@ -154,11 +202,11 @@ public class DefaultMarshallers {
     }
 
     private static void writeItemStack(ByteBuf buf, ItemStack stack) {
-        new FriendlyByteBuf(buf).writeJsonWithCodec(ItemStack.CODEC, stack);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode((RegistryFriendlyByteBuf) buf, stack);
     }
 
     private static ItemStack readItemStack(ByteBuf buf) {
-        return new FriendlyByteBuf(buf).readLenientJsonWithCodec(ItemStack.CODEC);
+        return ItemStack.OPTIONAL_STREAM_CODEC.decode((RegistryFriendlyByteBuf) buf);
     }
 
     private static BlockPos readBlockPos(ByteBuf buf) {
@@ -223,14 +271,20 @@ public class DefaultMarshallers {
 
     private static class EnumMarshaller<T extends Enum> extends Marshaller<T> {
 
+        private final T[] values;
+
+        public EnumMarshaller(Class<T> type) {
+            this.values = type.getEnumConstants();
+        }
+
         @Override
-        public T readFrom(MessageField field, ByteBuf buf) {
-            return (T) field.getType().getEnumConstants()[buf.readInt()];
+        public Marshaller<T> forType(Class<T> type) {
+            return new EnumMarshaller<>(type);
         }
 
         @Override
         public T readFrom(ByteBuf buf) {
-            throw new RuntimeException("Unable to read enum with no field context.");
+            return this.values[buf.readInt()];
         }
 
         @Override

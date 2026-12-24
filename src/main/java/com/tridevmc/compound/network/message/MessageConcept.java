@@ -27,6 +27,7 @@ import net.neoforged.neoforge.network.handling.IPayloadHandler;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 
 /**
  * Stores information about a message for use in serializing and deserializing.
@@ -38,7 +39,8 @@ public class MessageConcept {
     private final CompoundNetwork network;
     private final Class<? extends Message> messageClass;
     private final LogicalSide messageSide;
-    private final ArrayList<MessageField> messageFields;
+    private final List<MessageField> messageFields;
+    private final List<MessageField> booleanFields;
 
     private final Identifier messageId;
     private final CustomPacketPayload.Type<MessagePayload> messageType;
@@ -48,7 +50,11 @@ public class MessageConcept {
         this.network = network;
         this.messageClass = messageClass;
         this.messageSide = messageSide;
-        this.messageFields = messageFields;
+        this.messageFields = messageFields.stream().filter(field -> !this.isFieldBoolean(field)).toList();
+        this.booleanFields = messageFields.stream()
+                .filter(this::isFieldBoolean)
+                .sorted(Comparator.comparing(field -> field.getField().getName()))
+                .toList();
         var canonicalNameUnderscoresAroundUpper = messageClass.getCanonicalName().replaceAll("([A-Z])", "_$1").toLowerCase();
         this.messageId = Identifier.fromNamespaceAndPath(network.getNetworkId().getNamespace(),
                 messageSide.name().toLowerCase() + "/" + canonicalNameUnderscoresAroundUpper);
@@ -64,36 +70,21 @@ public class MessageConcept {
     }
 
     public void toBytes(Message msg, ByteBuf target) {
-        var booleanFields = this.messageFields.stream()
-                .filter(this::isFieldBoolean).sorted(
-                        Comparator.comparing(o -> o.getField().getName())).toList();
+        byte currentByte = 0;
+        for (int i = 0; i < this.booleanFields.size(); i++) {
+            int bitIndex = i % 8;
+            if ((boolean) this.booleanFields.get(i).getValue(msg)) {
+                currentByte |= (1 << bitIndex);
+            }
 
-        if (!booleanFields.isEmpty()) {
-            byte currentByte = 0x00000000;
-            int byteIndex = 0;
-            for (int i = 0; i < booleanFields.size(); i++) {
-                if (i == 8) {
-                    byteIndex = 0;
-                    currentByte = 0x00000000;
-                }
-
-                var msgField = booleanFields.get(i);
-                boolean fieldValue = (boolean) msgField.getValue(msg);
-
-                if (fieldValue) {
-                    currentByte |= (1 << byteIndex);
-                }
-
-                if (i + 1 == booleanFields.size() || currentByte == 7) {
-                    target.writeByte(currentByte);
-                }
+            if (bitIndex == 7 || i + 1 == this.booleanFields.size()) {
+                target.writeByte(currentByte);
+                currentByte = 0;
             }
         }
 
         for (var msgField : this.messageFields) {
-            if (!this.isFieldBoolean(msgField)) {
-                msgField.writeField(msg, target);
-            }
+            msgField.writeField(msg, target);
         }
     }
 
@@ -109,27 +100,18 @@ public class MessageConcept {
     }
 
     public void fromBytes(Message msg, ByteBuf source) {
-        var booleanFields = this.messageFields.stream()
-                .filter(this::isFieldBoolean).sorted(
-                        Comparator.comparing(o -> o.getField().getName())).toList();
-
-        if (!booleanFields.isEmpty()) {
-            int byteIndex = 0;
-            byte currentByte = source.readByte();
-            for (int i = 0; i < booleanFields.size(); i++) {
-                if (i == 8) {
-                    currentByte = source.readByte();
-                }
-
-                var msgField = booleanFields.get(i);
-                msgField.setValue(msg, (currentByte & (1 << byteIndex)) != 0);
+        byte currentByte = 0;
+        for (int i = 0; i < this.booleanFields.size(); i++) {
+            int bitIndex = i % 8;
+            if (bitIndex == 0) {
+                currentByte = source.readByte();
             }
+
+            this.booleanFields.get(i).setValue(msg, (currentByte & (1 << bitIndex)) != 0);
         }
 
         for (var msgField : this.messageFields) {
-            if (!this.isFieldBoolean(msgField)) {
-                msgField.readField(msg, source);
-            }
+            msgField.readField(msg, source);
         }
     }
 

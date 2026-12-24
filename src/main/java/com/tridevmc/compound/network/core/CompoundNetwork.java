@@ -18,8 +18,12 @@ package com.tridevmc.compound.network.core;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.common.reflect.TypeToken;
+import com.tridevmc.compound.network.marshallers.ArrayMarshaller;
+import com.tridevmc.compound.network.marshallers.CollectionMarshaller;
 import com.tridevmc.compound.network.marshallers.DefaultMarshallers;
 import com.tridevmc.compound.network.marshallers.EnumMarshallerPriority;
+import com.tridevmc.compound.network.marshallers.MapMarshaller;
 import com.tridevmc.compound.network.marshallers.Marshaller;
 import com.tridevmc.compound.network.marshallers.MarshallerMetadata;
 import com.tridevmc.compound.network.marshallers.RegisteredMarshaller;
@@ -46,10 +50,12 @@ import org.objectweb.asm.Type;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 
@@ -252,20 +258,48 @@ public class CompoundNetwork {
             return !fieldDeclarer.equals(Message.class) && !fieldDeclarer.equals(Object.class);
         }).collect(Collectors.toList());
 
-        List<MessageField> messageFields = usableFields.stream().map(field -> {
-            String marshallerId = this.getMarshallerIdFor(field);
-            return this.marshallers.get(marshallerId).getMessageField(field);
-        }).collect(Collectors.toList());
+        List<MessageField> messageFields = usableFields.stream()
+                .map(field -> this.getMarshallerFor(field).getMessageField(field))
+                .collect(Collectors.toList());
 
         MessageConcept msgConcept = new MessageConcept(this, msgClass, new ArrayList<>(messageFields), destination);
         this.messageConcepts.put(msgClass, msgConcept);
     }
 
-    private String getMarshallerIdFor(Field field) {
+    private Marshaller getMarshallerFor(Field field) {
         if (field.isAnnotationPresent(SetMarshaller.class)) {
-            return field.getAnnotation(SetMarshaller.class).value();
+            String marshallerId = field.getAnnotation(SetMarshaller.class).value();
+            return this.marshallers.get(marshallerId).forType(field.getType());
         }
-        Class fieldClass = field.getType();
+        return this.getMarshallerFor(TypeToken.of(field.getGenericType()));
+    }
+
+    private Marshaller getMarshallerFor(TypeToken<?> type) {
+        Class<?> rawType = type.getRawType();
+        if (this.marshallerIds.containsKey(rawType))
+            return this.getRegisteredMarshaller(rawType);
+
+        if (type.isArray())
+            return new ArrayMarshaller<>(this.getMarshallerFor(type.getComponentType()), rawType.getComponentType());
+        if (rawType == List.class)
+            return new CollectionMarshaller<>(this.getArgumentMarshaller(type, 0), ArrayList::new);
+        if (rawType == Set.class)
+            return new CollectionMarshaller<>(this.getArgumentMarshaller(type, 0), LinkedHashSet::new);
+        if (rawType == Map.class)
+            return new MapMarshaller<>(this.getArgumentMarshaller(type, 0), this.getArgumentMarshaller(type, 1));
+
+        return this.getRegisteredMarshaller(rawType);
+    }
+
+    private Marshaller getArgumentMarshaller(TypeToken<?> type, int index) {
+        return this.getMarshallerFor(type.resolveType(type.getRawType().getTypeParameters()[index]));
+    }
+
+    private Marshaller getRegisteredMarshaller(Class type) {
+        return this.marshallers.get(this.getMarshallerIdFor(type)).forType(type);
+    }
+
+    private String getMarshallerIdFor(Class fieldClass) {
         String marshallerId = this.marshallerIds.getOrDefault(fieldClass, null);
         if (Objects.isNull(marshallerId)) {
             Optional<Class> matchingClass = this.marshallerIds.keySet().stream()

@@ -68,6 +68,16 @@ public abstract class Marshaller<T> {
     public abstract void writeTo(ByteBuf buf, T obj);
 
     /**
+     * Get the marshaller for the given type, override this if reading depends on the exact type.
+     *
+     * @param type the type to marshall.
+     * @return the marshaller for the given type.
+     */
+    public Marshaller<T> forType(Class<T> type) {
+        return this;
+    }
+
+    /**
      * Creates a message field for the given field using this marshaller.
      *
      * @param field the field to create a MessageField for.
