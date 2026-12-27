@@ -2,6 +2,8 @@
 
 Libraries for Minecraft **26.3**, NeoForge **26.3.0.119** and Java **25**.
 
+[>> Downloads <<](https://ci.tridevmc.com/#/Compound/26.3)
+
 ## Modules
 
 Use `compound-all`, or select `compound-core`, `compound-drop`, `compound-config`, `compound-network`, and `compound-ui`.
