@@ -129,7 +129,7 @@ public abstract class ComposedUIContainer<T extends CompoundContainerMenu> exten
 
     /** {@inheritDoc} */
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTicks) {
+    public void extractContents(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTicks) {
         this.activeGuiGraphics = gg;
 
         if (mouseX != this.mouseX || mouseY != this.mouseY) {
@@ -150,8 +150,6 @@ public abstract class ComposedUIContainer<T extends CompoundContainerMenu> exten
         this.tree.renderTree(this.screenContext);
 
         this.tree.getRequestedCursor().select();
-        super.extractCarriedItem(gg, mouseX, mouseY);
-        super.extractTooltip(gg, mouseX, mouseY);
     }
 
     /** {@inheritDoc} */
